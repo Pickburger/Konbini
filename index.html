@@ -3521,6 +3521,13 @@ function applySave(d){
   S.jobs=(d.jobs||[]).filter(function(j){if(j.st==='run'){S.money+=j.r;S.earned+=j.r;S.served+=j.xp;S.st.jobs++;return false;}return Date.now()<j.end;});
   W=TIERS[S.tier].w;D=TIERS[S.tier].d;
   buildShell();
+  setTimeout(function(){
+    /* Applique les limites aux parties existantes : on rembourse entièrement les exemplaires en trop. */
+    var seen={},extra=[],back=0;
+    S.items.slice().sort(function(a,b){return b.l-a.l;}).forEach(function(it){seen[it.type]=(seen[it.type]||0)+1;if(seen[it.type]>maxOf(it.type))extra.push(it);});
+    if(extra.length){extra.forEach(function(it){back+=it.spent||costOf(it.type);removeItem(it);});S.money+=back;repathAll();syncStaff();renderSheet();save();
+      toast(extra.length+' objet'+(extra.length>1?'s':'')+' en trop retiré'+(extra.length>1?'s':'')+' (limite par sorte). Remboursé : '+yen(back)+'.');}
+  },200);
   setTimeout(function(){syncJobs();var n=achCheck(true);if(achNew&&n)toast('🏆 '+n+' succès déjà débloqués ! Touchez le trophée pour les voir.');},300);
   (d.items||[]).forEach(function(i){if(CAT[i.t]&&i.x<W&&i.z<D)addItem(i.t,i.x,i.z,i.l,i.s,i.r||0,i.k);});
   rebuildOcc();
