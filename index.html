@@ -152,8 +152,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
 /* ---------- Sons : tout est synthétisé (Web Audio), aucun fichier ---------- */
 var Snd=(function(){
   var ctx=null,fx=null,mus=null,musLP=null,comp=null,noiseBuf=null,sfxOn=true,musOn=true,last={},timer=null,step=0,nextT=0,night=0;
-  var rsel=0;try{var sv=JSON.parse(localStorage.getItem('konbini-hoshi-audio')||'{}');if(sv.s===false)sfxOn=false;if(sv.m===false)musOn=false;if(typeof sv.r==='number'&&sv.r>=0&&sv.r<=5)rsel=sv.r;}catch(e){}
-  function persist(){try{localStorage.setItem('konbini-hoshi-audio',JSON.stringify({s:sfxOn,m:musOn,r:ps}));}catch(e){}}
+  var rsel=0;try{var sv=JSON.parse(localStorage.getItem('konbini-hoshi-audio')||'{}');if(sv.s===false)sfxOn=false;if(sv.m===false)musOn=false;if(typeof sv.r==='number'&&sv.r>=0&&sv.r<=7)rsel=(sv.v!==2&&sv.r===5)?7:sv.r;}catch(e){}
+  function persist(){try{localStorage.setItem('konbini-hoshi-audio',JSON.stringify({s:sfxOn,m:musOn,r:ps,v:2}));}catch(e){}}
   function init(){
     if(ctx){if(ctx.state==='suspended'){try{ctx.resume();}catch(e){}}return;}
     var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -305,42 +305,51 @@ var Snd=(function(){
   }
   function machine(type){play(LIB[type]?type:'pick');}
 
-  /* ----- Radio : 5 stations + mélange, 20 morceaux chacune, lecture aléatoire (synthèse type MIDI) ----- */
+  /* ----- Radio : 7 stations + mélange, 50 morceaux chacune, lecture aléatoire (synthèse type MIDI) ----- */
   function mf(m){return 440*Math.pow(2,(m-69)/12);}
   var QUAL={maj7:[0,4,7,11],m7:[0,3,7,10],dom7:[0,4,7,10],m9:[0,3,10,14],maj9:[0,4,11,14],dom9:[0,4,10,14],add9:[0,4,7,14],sus:[0,5,7,10],maj:[0,4,7,12],min:[0,3,7,12]};
   var OD=[[0,1,2,3,2,1,3,2],[0,2,1,3,2,3,1,2],[0,1,2,3,3,2,1,0],[0,-1,1,-1,2,-1,3,-1],[0,2,-1,1,3,-1,2,-1],[0,-1,-1,1,-1,2,3,-1],[4,-1,-1,-1,4,-1,-1,-1],[0,1,0,2,0,3,0,2],[3,2,1,0,1,2,3,2],[0,-1,2,1,-1,3,2,1]];
   var KITS={
     boom:{k:[0,5],s:[4],h:2},half:{k:[0,4],s:[4],h:1},pop:{k:[0,3,4],s:[2,6],h:1},four:{k:[0,2,4,6],s:[2,6],h:1},
-    sync:{k:[0,3,6],s:[4],h:2},soft:{k:[0,4],s:[2,6],h:0},brush:{k:[],s:[],h:1},brushk:{k:[0],s:[],h:1}
+    sync:{k:[0,3,6],s:[4],h:2},bossa:{k:[0,3,4,7],s:[2,5],h:1,rim:1},soft:{k:[0,4],s:[2,6],h:0},brush:{k:[],s:[],h:1},brushk:{k:[0],s:[],h:1}
   };
   function P(s){var mn=0;if(s.indexOf('m|')===0){mn=1;s=s.slice(2);}return {mn:mn,c:s.split(' ').map(function(x){var a=x.split(':');return [a[0],+a[1]];})};}
   var ST=[
     {n:'Konbini Lo-fi',d:'Doux et feutré',hit:0,bpm:[60,80],len:[50,80],swing:0.4,padP:0.8,yo:1,melr:[0.3,0.7],
      arps:['epiano','piano','pluck','epiano'],leads:['vibe','flute','pluck','marimba'],basses:['sus','walk','sus'],kits:[KITS.boom,KITS.half,null,KITS.sync,KITS.boom],
      progs:['maj7:0 m7:9 m7:2 dom7:7','maj7:5 m7:4 m7:2 sus:7','m7:2 dom7:7 maj7:0 m7:9','maj7:0 maj7:5 m7:4 m7:9','m7:9 m7:2 dom7:7 maj7:0','m|m7:0 maj7:8 maj7:3 dom7:10','m|m7:0 m7:5 dom7:7 m7:0','maj7:0 dom7:4 m7:9 m7:2','maj7:5 maj7:0 m7:9 m7:2','m7:4 maj7:0 m7:2 dom7:7'].map(P),
-     titles:['Café de minuit','Néons sous la pluie','Premier train','Onigiri tiède','Rayon du fond','Sieste au comptoir','Ticket de caisse','Pluie sur l\'enseigne','Thé glacé','Dernière commande','Fenêtre embuée','Vinyle usé','Lampadaire fatigué','Bus de nuit','Devoirs sous la lampe','Parapluie jaune','Ramen de 3 h','Radiateur chaud','Chat du dépanneur','Carnet de notes']},
+     titles:['Café de minuit','Néons sous la pluie','Premier train','Onigiri tiède','Rayon du fond','Sieste au comptoir','Ticket de caisse','Pluie sur l\'enseigne','Thé glacé','Dernière commande','Fenêtre embuée','Vinyle usé','Lampadaire fatigué','Bus de nuit','Devoirs sous la lampe','Parapluie jaune','Ramen de 3 h','Radiateur chaud','Chat du dépanneur','Carnet de notes','Caisse enregistreuse','Néons fatigués','Feuilles de thé','Sachet de miso','Nuit sans lune','Bonbons à la menthe','Écouteurs sur l\'oreille','Rue mouillée','Clignotant orange','Lampe de bureau','Chat sur le muret','Café filtre','Lumière du frigo','Pluie fine','Fin de quart','Livraison tardive','Ruban adhésif','Bruit de bouilloire','Couverture chaude','Vitrine éteinte','Ombres longues','Sucre roux','Cassette retrouvée','Dernière page','Fenêtre ouverte','Brume de minuit','Papier kraft','Rêve de nouilles','Pas sur le tatami','Soupir de vapeur']},
     {n:'Matin soleil',d:'Entraînant et lumineux',hit:1,bpm:[92,116],len:[45,70],swing:0.15,padP:0.5,yo:0,melr:[0.5,0.9],
      arps:['piano','pluck','marimba','epiano','piano'],leads:['vibe','marimba','flute','saw','pluck'],basses:['pulse','walk','off'],kits:[KITS.pop,KITS.four,KITS.soft,KITS.pop,KITS.sync],
      progs:['maj7:0 m7:4 maj7:5 dom7:7','maj:0 maj:7 min:9 maj:5','maj7:5 dom7:7 m7:4 m7:9','add9:0 maj7:5 m7:9 sus:7','m7:2 dom7:7 maj7:0 maj7:5','maj:0 maj:5 min:9 maj:7','maj:5 maj:7 min:4 min:9','maj:0 maj:7 maj:5 maj:7','add9:0 add9:7 m7:9 maj7:5','maj:0 min:4 maj:5 maj:7'].map(P),
-     titles:['Ouverture des portes','Rayon de soleil','Café au lait','Vélo de livraison','Boulangerie fraîche','Bonjour Hoshi','Sac en papier','Petit-déj express','Trottoir ensoleillé','Course du matin','Jus d\'orange','Rideau qui monte','Oiseaux sur le fil','Pain doré','Sandales et soleil','Premier client','Brise de printemps','Tournée des rayons','Tramway du matin','Sourire de la caissière']},
+     titles:['Ouverture des portes','Rayon de soleil','Café au lait','Vélo de livraison','Boulangerie fraîche','Bonjour Hoshi','Sac en papier','Petit-déj express','Trottoir ensoleillé','Course du matin','Jus d\'orange','Rideau qui monte','Oiseaux sur le fil','Pain doré','Sandales et soleil','Premier client','Brise de printemps','Tournée des rayons','Tramway du matin','Sourire de la caissière','Ciel bleu','Bonne journée','Gaufre au miel','Vitrine qui brille','Rires dans la rue','Bus de 8 h','Plein d\'énergie','Fraise et lait','Parc fleuri','Tournesol','Vélo rouge','Café à emporter','Marché du samedi','Danse du balai','Sourire de caissière','Pique-nique','Bulles de savon','Cerf-volant','Ruelle fleurie','Sandwich œuf','Panier plein','Feu vert','Sifflote','Bonjour voisin','Ballon jaune','Lunettes de soleil','Écharpe légère','Matin de fête','Pas de danse','Grand ménage']},
     {n:'Nuit de Tokyo',d:'Jazz doux et swing',hit:3,bpm:[62,90],len:[55,85],swing:1,padP:0.6,yo:0,melr:[0.3,0.65],
      arps:['piano','epiano','piano','pluck'],leads:['vibe','flute','bell','saw'],basses:['walk','sus','walk'],kits:[KITS.brush,KITS.brushk,null,KITS.brush],
      progs:['m9:2 dom9:7 maj9:0 m7:9','maj9:0 m7:9 m9:2 dom9:7','m7:4 dom9:9 m9:2 dom9:7','m9:9 m9:2 dom9:7 maj9:0','maj9:5 m7:4 m9:2 dom9:7','m|m9:0 m9:5 dom9:7 m9:0','m|m7:0 maj9:8 dom9:10 maj9:3','maj9:0 dom9:4 m9:9 dom9:2','m|m9:0 dom9:5 maj9:3 dom9:7','maj9:0 maj9:5 m9:4 m9:2'].map(P),
-     titles:['Taxi sous la pluie','Ruelle de Shinjuku','Dernier métro','Lumières de Shibuya','Bar à vinyles','Pont de l\'aube','Fumée bleue','Ombrelle rouge','Minuit à Ginza','Quartier endormi','Saxo sur le toit','Rue des lanternes','Pluie de néons','Karaoké fermé','Ramen de minuit','Piano-bar','Enseigne qui clignote','Vitrine mouillée','Trottoir luisant','Noctambule']},
+     titles:['Taxi sous la pluie','Ruelle de Shinjuku','Dernier métro','Lumières de Shibuya','Bar à vinyles','Pont de l\'aube','Fumée bleue','Ombrelle rouge','Minuit à Ginza','Quartier endormi','Saxo sur le toit','Rue des lanternes','Pluie de néons','Karaoké fermé','Ramen de minuit','Piano-bar','Enseigne qui clignote','Vitrine mouillée','Trottoir luisant','Noctambule','Velours bleu','Cigarette imaginaire','Trompette lointaine','Contrebasse fatiguée','Club caché','Hôtel de passage','Verre de whisky','Talons sur le pavé','Pluie et jazz','Néon violet','Ascenseur de nuit','Smoking froissé','Dernière danse','Ville qui veille','Rideau de velours','Balcon au 12e','Taxi jaune','Note bleue','Lune sur Roppongi','Clope et café','Escalier de secours','Mélancolie douce','Cocktail ambré','Pianiste solitaire','Vapeur du métro','Quai numéro 3','Chapeau feutre','Toit de Ginza','Swing de 2 h','Aube grise']},
     {n:'Arcade Hoshi',d:'Chiptune joyeux',hit:9,bpm:[110,140],len:[40,65],swing:0,padP:0,chip:1,yo:0,melr:[0.6,1],
      arps:['chip','chip','tri'],leads:['chip','tri','saw','chip'],basses:['pulse','off','pulse'],kits:[KITS.four,KITS.pop,KITS.soft,KITS.four],
      progs:['maj:0 maj:7 min:9 maj:5','min:9 maj:5 maj:0 maj:7','maj:0 maj:5 maj:7 maj:5','maj:0 min:9 maj:5 maj:7','min:2 maj:7 maj:0 min:9','m|min:0 maj:8 maj:3 maj:10','m|min:0 min:5 maj:7 min:0','m|min:0 maj:3 maj:10 maj:8','maj:5 maj:0 maj:7 min:9','maj:0 maj:7 min:4 maj:5'].map(P),
-     titles:['Insérez une pièce','Niveau un','Super capsule','Course de pixels','Combo parfait','Boss du rayon','Bonus caché','Mode turbo','Game over doux','Score record','Monde des nouilles','Vies infinies','Donjon du frigo','Joueur deux','Chasse aux étoiles','Saut périlleux','Mot de passe','Écran de titre','Temps bonus','Fin du niveau']},
+     titles:['Insérez une pièce','Niveau un','Super capsule','Course de pixels','Combo parfait','Boss du rayon','Bonus caché','Mode turbo','Game over doux','Score record','Monde des nouilles','Vies infinies','Donjon du frigo','Joueur deux','Chasse aux étoiles','Saut périlleux','Mot de passe','Écran de titre','Temps bonus','Fin du niveau','Pièce d\'or','Labyrinthe','Super saut','Champignon bonus','Château pixel','Robot amical','Course spatiale','Dragon de poche','Étoile filante','Clé secrète','Niveau aquatique','Mode deux joueurs','Fusée turbo','Planète bonbon','Cristal bleu','Chevalier 8-bit','Tour infinie','Pluie de pièces','Dernier boss','Fin heureuse','Glissade','Monde de glace','Ninja express','Usine à bonus','Ville néon','Tir parfait','Coffre au trésor','Jet de lave','Partie sauvegardée','Crédits finaux']},
     {n:'Jardin zen',d:'Calme et aérien',hit:3,bpm:[48,62],len:[60,90],swing:0,padP:1,sparse:1,yo:1,melr:[0.4,0.8],
      arps:['box','piano','box','pluck'],leads:['bell','flute','vibe','bell'],basses:['sus'],kits:[null],
      progs:['sus:0 maj7:5 sus:0 sus:7','maj7:0 m7:2 maj7:0 sus:7','m7:9 maj7:5 m7:9 sus:7','add9:0 m7:9 maj7:5 add9:0','maj7:5 maj7:0 maj7:5 m7:2','m|m7:0 sus:5 m7:0 sus:7','m|sus:0 m7:3 maj7:8 sus:7','sus:2 maj7:0 sus:2 maj7:5','add9:0 add9:5 add9:0 sus:7','maj7:0 maj7:0 m7:4 m7:9'].map(P),
-     titles:['Mousse et pierre','Bambou au vent','Étang calme','Cerisiers','Lanterne de papier','Goutte de rosée','Brume du matin','Pas sur le gravier','Cloche lointaine','Nuage qui passe','Thé vert','Carpes dans l\'eau','Pavillon de bois','Sable ratissé','Neige sur le toit','Source cachée','Encens','Lune d\'automne','Sentier de pierres','Silence du soir']},
-    {n:'Mélange',d:'Les 100 morceaux au hasard'}
+     titles:['Mousse et pierre','Bambou au vent','Étang calme','Cerisiers','Lanterne de papier','Goutte de rosée','Brume du matin','Pas sur le gravier','Cloche lointaine','Nuage qui passe','Thé vert','Carpes dans l\'eau','Pavillon de bois','Sable ratissé','Neige sur le toit','Source cachée','Encens','Lune d\'automne','Sentier de pierres','Silence du soir','Feuille d\'érable','Vent du soir','Pont rouge','Chant du grillon','Pluie de printemps','Montagne bleue','Méditation','Racines','Ombre du pin','Lotus','Silence blanc','Torii dans la brume','Rivière lente','Papillon','Écorce','Grue blanche','Lune d\'hiver','Rosée de l\'aube','Kimono de soie','Calligraphie','Pierre mouillée','Ciel d\'été','Pagode','Souffle lent','Nénuphar','Neige qui tombe','Sentier de mousse','Feu de bois','Bol de thé','Retour au calme']},
+    {n:'City Pop 1985',d:'Funk rétro des années 80',hit:7,bpm:[98,120],len:[45,70],swing:0.1,padP:0.7,yo:0,melr:[0.55,0.9],
+     arps:['epiano','saw','epiano','pluck'],leads:['saw','vibe','bell','flute'],basses:['pulse','off','walk'],kits:[KITS.pop,KITS.four,KITS.sync,KITS.pop],
+     progs:['maj7:5 dom7:4 m7:9 m7:7','m7:2 dom9:7 maj9:0 maj9:5','maj9:5 dom9:7 m7:4 m7:9','m7:9 m7:2 maj7:5 dom7:7','maj7:0 m7:4 maj7:5 dom9:7','m|m7:0 m7:5 maj7:8 dom7:10','m|m9:0 maj9:8 dom9:10 m9:5','maj9:5 m9:4 m9:2 maj9:0','m7:4 m7:9 m9:2 dom9:7','maj7:0 dom9:2 m7:4 dom7:9'].map(P),
+     titles:['Autoroute de minuit','Plastic Love à Hoshi','Voiture décapotable','Lunettes miroir','Disco du samedi','Cocktail au bord de l\'eau','Néon rose','Walkman bleu','Tour de Tokyo','Fièvre du vendredi','Funk du dépanneur','Rendez-vous à 9 h','Coupé sport','Palmier en plastique','Bord de mer','Cassette chromée','Danse au néon','Été 1985','Synthé doré','Club de Roppongi','Basse qui claque','Coucher de soleil rose','Ascenseur vers le ciel','Parking sur le toit','Rêve en VHS','Boule à facettes','Appel téléphonique','Ville la nuit','Amour en stéréo','Course de minuit','Bulle économique','Piscine d\'hôtel','Radio FM','Talons hauts','Ciel violet','Souvenir de l\'été','Vinyle rose','Pluie sur l\'autoroute','Cœur en néon','Groove du konbini','Roller disco','Sourire en polaroïd','Brise de mer','Train de nuit','Clin d\'œil','Lumières de la baie','Cabriolet blanc','Dernier slow','Fin de soirée','Retour à l\'aube']},
+    {n:'Bossa Shibuya',d:'Bossa-nova ensoleillée',hit:12,bpm:[76,98],len:[50,80],swing:0.3,padP:0.4,yo:0,melr:[0.4,0.75],
+     arps:['pluck','piano','pluck','epiano'],leads:['flute','vibe','pluck','marimba'],basses:['bossa','walk','bossa'],kits:[KITS.bossa,KITS.bossa,KITS.brushk,KITS.bossa],
+     progs:['maj7:0 dom9:2 m7:2 dom7:7','m7:2 dom9:7 maj7:0 maj7:0','maj7:5 m7:5 m7:4 dom9:9','m|m7:0 m7:5 dom9:7 m7:0','maj9:0 m9:9 m9:2 dom9:7','maj7:0 dom7:9 m7:2 dom7:7','m7:4 dom7:9 m7:2 dom9:7','m|m9:0 dom9:5 maj7:8 dom7:7','maj7:5 dom9:10 maj7:0 m7:9','m9:2 m9:7 maj9:0 maj9:5'].map(P),
+     titles:['Bossa de Shibuya','Café crème','Plage de Kamakura','Guitare au balcon','Samba douce','Chapeau de paille','Ipanema à Tokyo','Hamac','Limonade','Sieste au soleil','Brise de Rio','Pluie d\'été','Vieux tourne-disque','Terrasse fleurie','Sandales','Coquillage','Thé glacé au citron','Danse lente','Petit matin','Voilier','Bossa du dépanneur','Ventilateur','Mangue mûre','Clair de lune','Soir d\'été','Carte postale','Bicyclette','Rue pavée','Ombre d\'un parasol','Sable chaud','Tendresse','Jardin secret','Fenêtre sur mer','Bossa des néons','Mojito','Douce pluie','Pêcheur','Promenade','Café du port','Jasmin','Après-midi lent','Saudade','Train côtier','Nuage rose','Phare','Sourire timide','Valise bleue','Hôtel de la plage','Dernier bain','Au revoir l\'été']},
+    {n:'Mélange',d:'Les 350 morceaux au hasard'}
   ];
+  var MIX=ST.length-1,NS=50;
   function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
   function song(s,i){
-    var C=ST[s],seed=s*1009+i*173+11,R=rng(seed),pg=C.progs[i%10],rot=i>=10?2:0,key=(i*5+s*3)%12,ch=[],bs=[];
-    var seq=pg.c.slice(rot).concat(pg.c.slice(0,rot));
+    var C=ST[s],seed=s*1009+i*173+11,R=rng(seed),pg=C.progs[i%10],vr=Math.floor(i/10),rot=[0,2,1,3,0][vr],key=(i*5+s*3+(vr>=2?vr:0))%12,ch=[],bs=[];
+    var seq=pg.c.slice(rot).concat(pg.c.slice(0,rot));if(vr===4)seq=seq.slice().reverse();
     function pick(a){return a[Math.floor(R()*a.length)];}
     seq.forEach(function(c){var r=60+key+c[1];while(r>=69)r-=12;ch.push(QUAL[c[0]].map(function(x){return r+x;}));var b=r-24;while(b<33)b+=12;bs.push(b);});
     var bpm=Math.round(C.bpm[0]+R()*(C.bpm[1]-C.bpm[0])),len=C.len[0]+R()*(C.len[1]-C.len[0]);
@@ -423,8 +432,8 @@ var Snd=(function(){
   var cur=null,ps=rsel,TL={};
   function tl(s){
     if(TL[s])return TL[s];
-    var n=s===5?100:20,du=[],tot=0,k,T,d;
-    for(k=0;k<n;k++){T=song(s===5?Math.floor(k/20):s,s===5?k%20:k);d=T.rounds*32*30/T.bpm;du.push(d);tot+=d;}
+    var n=s===MIX?MIX*NS:NS,du=[],tot=0,k,T,d;
+    for(k=0;k<n;k++){T=song(s===MIX?Math.floor(k/NS):s,s===MIX?k%NS:k);d=T.rounds*32*30/T.bpm;du.push(d);tot+=d;}
     return (TL[s]={n:n,du:du,tot:tot});
   }
   function order(s,c){
@@ -434,7 +443,7 @@ var Snd=(function(){
     return a;
   }
   function playAt(s,c,p,off){
-    var id=order(s,c)[p],T=song(s===5?Math.floor(id/20):s,s===5?id%20:id),sd=30/T.bpm,st=Math.floor(off/sd);
+    var id=order(s,c)[p],T=song(s===MIX?Math.floor(id/NS):s,s===MIX?id%NS:id),sd=30/T.bpm,st=Math.floor(off/sd);
     var same=cur&&cur.title===T.title&&cur.st===T.st;
     cur=T;cur.cyc=c;cur.pos=p;step=st;loops=Math.floor(st/32);genMel(cur,Math.floor(loops/4));
     if(!same&&Snd.onSong)Snd.onSong(cur.title,ST[cur.st].n,cur.st,cur.i,cur.hit);
@@ -462,6 +471,7 @@ var Snd=(function(){
     if(T.bass==='sus'){if(i===0)bassNote(bf,t,sd*4,bt,bv);if(i===4&&!T.sparse)bassNote(bf*1.5,t,sd*2.2,bt,bv);}
     else if(T.bass==='pulse'){if(i%2===0)bassNote(i===6?bf*2:bf,t,sd*1.5,bt,bv*0.9);}
     else if(T.bass==='walk'){if(i===0)bassNote(bf,t,sd*2,bt,bv);if(i===2)bassNote(bf*1.5,t,sd*2,bt,bv*0.8);if(i===4)bassNote(bf*2,t,sd*2,bt,bv*0.7);if(i===6)bassNote(bf*1.5,t,sd*2,bt,bv*0.8);}
+    else if(T.bass==='bossa'){if(i===0||i===4)bassNote(bf,t,sd*2.4,bt,bv);if(i===3||i===7)bassNote(bf*1.5,t,sd*1.1,bt,bv*0.8);}
     else {if(i===0||i===3)bassNote(bf,t,sd*1.8,bt,bv);if(i===6)bassNote(bf*1.5,t,sd*1.8,bt,bv*0.9);}
     if(kit&&sec>=T.drumFrom){
       if(kit.k.indexOf(i)>=0)kick(t);
@@ -511,7 +521,7 @@ document.addEventListener('click',function(e){var el=e.target&&e.target.closest?
   function render(){
     var n=Snd.now(),sel=Snd.sel(),ss=Snd.stations(),h='<div class="rn">'+(!Snd.music()?'Musique coupée':n?(n.hit?'★ ':'♪ ')+n.title+' · '+n.station+(n.hit?' · Ventes ×2':''):'La musique démarre au premier toucher')+'</div>';
     ss.forEach(function(c,k){h+='<button class="rs'+(k===sel?' on':'')+'" data-r="'+k+'">'+c.n+'<small>'+c.d+'</small></button>';});
-    if(sel<5&&ss[sel].t){h+='<div class="rn" style="margin-top:10px">Au programme (ordre aléatoire)</div>';h+='<div class="rn" style="font-weight:700;color:var(--mute);margin:0 0 6px">★ Le succès de la station : pendant qu\'il joue, les clients dépensent 2 fois plus.</div>';ss[sel].t.forEach(function(t,i){h+='<div class="rt'+(n&&n.st===sel&&n.i===i?' on':'')+(i===ss[sel].h?' hit':'')+'">'+(i+1)+'. '+(i===ss[sel].h?'★ ':'')+t+'</div>';});}
+    if(sel<ss.length-1&&ss[sel].t){h+='<div class="rn" style="margin-top:10px">Au programme (ordre aléatoire)</div>';h+='<div class="rn" style="font-weight:700;color:var(--mute);margin:0 0 6px">★ Le succès de la station : pendant qu\'il joue, les clients dépensent 2 fois plus.</div>';ss[sel].t.forEach(function(t,i){h+='<div class="rt'+(n&&n.st===sel&&n.i===i?' on':'')+(i===ss[sel].h?' hit':'')+'">'+(i+1)+'. '+(i===ss[sel].h?'★ ':'')+t+'</div>';});}
     h+='<div class="rb"><button class="btn ghost" data-a="mus">'+(Snd.music()?'Couper':'Jouer')+'</button></div>';
     pn.innerHTML=h;
   }
