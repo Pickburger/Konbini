@@ -378,7 +378,60 @@ var Snd=(function(){
   }
   function vibe(f,t,d,v){osc('sine',f,t,v,0.006,d);osc('sine',f*4,t,v*0.22,0.006,d*0.35);osc('sine',f*2.01,t,v*0.3,0.006,d*0.6);}
   var VV={piano:1,epiano:0.9,pluck:1.1,marimba:1.25,box:1,chip:0.4,tri:0.8,vibe:1,flute:1,saw:0.45,bell:1};
+  /* ----- Vrais instruments (SoundFont FluidR3 GM, format MIDI.js), repli sur la synthèse si indisponible ----- */
+  var SFU='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/';
+  var SFN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+  var SFI={
+    piano:{n:'acoustic_grand_piano',r:[45,96],g:1.5},epiano:{n:'electric_piano_1',r:[45,93],g:1.7},
+    pluck:{n:'acoustic_guitar_nylon',r:[45,90],g:1.9},marimba:{n:'marimba',r:[48,96],g:1.4},
+    box:{n:'music_box',r:[60,99],g:1.2},vibe:{n:'vibraphone',r:[48,96],g:1.4},bell:{n:'celesta',r:[60,99],g:1.2},
+    flute:{n:'flute',r:[60,96],g:1.1},saw:{n:'alto_sax',r:[51,87],g:1.3},
+    strings:{n:'string_ensemble_1',r:[36,84],g:1.1},abass:{n:'acoustic_bass',r:[24,60],g:0.75},ebass:{n:'electric_bass_finger',r:[24,60],g:0.7}
+  };
+  var SB={},SQ=[],SA=0,sfOK=0,sfFail=0;
+  function sfName(m){return SFN[m%12]+(Math.floor(m/12)-1);}
+  function decode(ab,ok,ko){try{var p=ctx.decodeAudioData(ab,ok,ko);if(p&&p.catch)p.catch(ko);}catch(e){ko(e);}}
+  function pump(){
+    while(SA<4&&SQ.length){
+      var j=SQ.shift();SA++;
+      (function(j){
+        fetch(SFU+j.n+'-mp3/'+sfName(j.m)+'.mp3').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();})
+        .then(function(ab){decode(ab,function(b){SB[j.k].b[j.m]=b;sfOK++;SA--;pump();},function(){sfFail++;SA--;pump();});})
+        .catch(function(){sfFail++;SA--;if(sfFail>12&&!sfOK)SQ.length=0;pump();});
+      })(j);
+    }
+  }
+  function sfLoad(k){
+    var I=SFI[k];if(!I||SB[k]||!ctx||typeof fetch!=='function')return;
+    SB[k]={b:{}};
+    for(var m=I.r[0];m<=I.r[1];m+=3)SQ.push({k:k,n:I.n,m:m});
+    pump();
+  }
+  /* Joue une note échantillonnée ; renvoie false si l'instrument n'est pas encore prêt (la synthèse prend le relais). */
+  function sfPlay(k,f,t,d,v,rel){
+    var S0=SB[k];if(!S0)return false;
+    var m=69+12*Math.log(f/440)/Math.LN2,best=null,bd=99;
+    for(var key in S0.b){var dd=Math.abs(m-key);if(dd<bd){bd=dd;best=+key;}}
+    if(best===null||bd>2.6)return false;
+    var src=ctx.createBufferSource(),g=ctx.createGain(),buf=S0.b[best],r=rel||0.25,vv=Math.max(0.0002,v*SFI[k].g);
+    src.buffer=buf;src.playbackRate.value=Math.pow(2,(m-best)/12);
+    var end=Math.min(t+d,t+buf.duration/src.playbackRate.value);
+    g.gain.setValueAtTime(vv,t);g.gain.setValueAtTime(vv,Math.max(t,end-0.01));g.gain.exponentialRampToValueAtTime(0.0001,end+r);
+    src.connect(g);g.connect(mus);src.start(t);src.stop(end+r+0.05);
+    return true;
+  }
+  var VMAP={piano:'piano',epiano:'epiano',pluck:'pluck',marimba:'marimba',box:'box',vibe:'vibe',bell:'bell',flute:'flute',saw:'saw'};
+  function sfPrep(s){
+    if(!ctx)return;
+    var list=s===MIX?ST.slice(0,MIX):[ST[s]];
+    list.forEach(function(C,ci){
+      (C.arps||[]).concat(C.leads||[]).forEach(function(v){if(VMAP[v])sfLoad(VMAP[v]);});
+      if(!C.chip){sfLoad('strings');sfLoad(C.n.indexOf('City')===0?'ebass':'abass');}
+    });
+  }
+  function sfState(){var tot=0;for(var k in SB)tot+=Math.ceil((SFI[k].r[1]-SFI[k].r[0]+1)/3);return {ok:sfOK,fail:sfFail,tot:tot};}
   function voice(type,f,t,d,v){
+  if(VMAP[type]&&sfPlay(VMAP[type],f,t,type==='bell'?d*1.5:d,v*(VV[type]||1),type==='flute'||type==='saw'?0.15:0.4))return;
     v=v*(VV[type]||1);
     if(type==='piano')piano(f,t,d,v);
     else if(type==='epiano'){osc('sine',f,t,v,0.006,d*0.9);osc('sine',f*2,t,v*0.35,0.004,d*0.4);osc('triangle',f*4,t,v*0.06,0.003,d*0.15);}
@@ -403,12 +456,14 @@ var Snd=(function(){
     }
   }
   function pad(f,t,d,v,type){
+  if(!cur||!cur.chip){if(sfPlay('strings',f,t,d*0.85,v*2.2,0.6))return;}
     var fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=850;
     var g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*0.35);g.gain.setValueAtTime(v,t+d*0.7);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
     fl.connect(g);g.connect(mus);
     [-7,0,7].forEach(function(c){var o=ctx.createOscillator();o.type=type||'sawtooth';o.frequency.value=f;o.detune.value=c;o.connect(fl);o.start(t);o.stop(t+d+0.05);});
   }
   function bassNote(f,t,d,type,v){
+  if(type!=='square'&&cur&&sfPlay(cur.st===5?'ebass':'abass',f,t,d,(v||0.28),0.12))return;
     var o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.value=f;
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.28,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
     o.connect(g);g.connect(mus);o.start(t);o.stop(t+d+0.05);
@@ -449,6 +504,7 @@ var Snd=(function(){
     if(!same&&Snd.onSong)Snd.onSong(cur.title,ST[cur.st].n,cur.st,cur.i,cur.hit);
   }
   function tune(){
+    sfPrep(ps);
     var L=tl(ps),t=Date.now()/1000,c=Math.floor(t/L.tot),off=t-c*L.tot,od=order(ps,c),p=0;
     while(p<L.n-1&&off>=L.du[od[p]]){off-=L.du[od[p]];p++;}
     playAt(ps,c,p,off);
@@ -502,6 +558,7 @@ var Snd=(function(){
   });
   return {
     init:init,play:play,machine:machine,
+    sf:sfState,
     stations:function(){return ST.map(function(c){return {n:c.n,d:c.d,t:c.titles||null,h:c.hit};});},
     now:function(){return cur?{title:cur.title,station:ST[cur.st].n,st:cur.st,i:cur.i,hit:cur.hit}:null;},
     sel:function(){return ps;},
@@ -522,6 +579,7 @@ document.addEventListener('click',function(e){var el=e.target&&e.target.closest?
     var n=Snd.now(),sel=Snd.sel(),ss=Snd.stations(),h='<div class="rn">'+(!Snd.music()?'Musique coupée':n?(n.hit?'★ ':'♪ ')+n.title+' · '+n.station+(n.hit?' · Ventes ×2':''):'La musique démarre au premier toucher')+'</div>';
     ss.forEach(function(c,k){h+='<button class="rs'+(k===sel?' on':'')+'" data-r="'+k+'">'+c.n+'<small>'+c.d+'</small></button>';});
     if(sel<ss.length-1&&ss[sel].t){h+='<div class="rn" style="margin-top:10px">Au programme (ordre aléatoire)</div>';h+='<div class="rn" style="font-weight:700;color:var(--mute);margin:0 0 6px">★ Le succès de la station : pendant qu\'il joue, les clients dépensent 2 fois plus.</div>';ss[sel].t.forEach(function(t,i){h+='<div class="rt'+(n&&n.st===sel&&n.i===i?' on':'')+(i===ss[sel].h?' hit':'')+'">'+(i+1)+'. '+(i===ss[sel].h?'★ ':'')+t+'</div>';});}
+    var sf=Snd.sf();h+='<div class="rn" style="font-weight:600;color:var(--mute);margin-top:8px">🎻 Instruments : '+(sf.ok>0?(sf.ok>=sf.tot-sf.fail?'vrais instruments chargés':'chargement des vrais instruments… '+Math.round(100*sf.ok/Math.max(1,sf.tot))+' %'):(sf.fail>0?'synthèse (sons réels indisponibles)':'synthèse'))+'</div>';
     h+='<div class="rb"><button class="btn ghost" data-a="mus">'+(Snd.music()?'Couper':'Jouer')+'</button></div>';
     pn.innerHTML=h;
   }
